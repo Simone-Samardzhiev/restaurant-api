@@ -13,6 +13,12 @@ impl ArgonPasswordHasher {
 }
 
 impl<'a> PasswordHasher for ArgonPasswordHasher {
+    #[tracing::instrument(
+        name = "argon_password_hasher.hash.login",
+        level = "error",
+        skip(self, password),
+        err
+    )]
     fn hash(&self, password: &str) -> Result<String, Error> {
         Ok(self
             .argon2
@@ -20,6 +26,13 @@ impl<'a> PasswordHasher for ArgonPasswordHasher {
             .context("Error hashing password")?
             .to_string())
     }
+
+    #[tracing::instrument(
+        name = "argon_password_hasher.verify",
+        level = "error",
+        skip(self, password, hash),
+        err
+    )]
     fn verify(&self, password: &str, hash: &str) -> Result<bool, Error> {
         let parsed = PasswordHash::new(&hash);
         match parsed {

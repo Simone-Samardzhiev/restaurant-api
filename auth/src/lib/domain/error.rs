@@ -13,7 +13,7 @@ pub enum Error {
     #[error("Wrong credentials.")]
     WrongCredentials,
 
-    #[error("An internal error has occurred: {source}.")]
+    #[error("An internal error has occurred: {source:?}.")]
     Internal {
         #[from]
         source: anyhow::Error,

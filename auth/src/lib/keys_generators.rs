@@ -18,6 +18,7 @@ impl RSAKeyGenerator {
 }
 
 impl KeyGenerator for RSAKeyGenerator {
+    #[tracing::instrument(name = "rsa_key_generator.generate", level = "error", skip(self), err)]
     fn generate(&self) -> Result<KeyPair, Error> {
         let mut rng = rand::thread_rng();
         let private_key = RsaPrivateKey::new(&mut rng, self.key_size)

@@ -58,12 +58,22 @@ impl DefaultUserService {
 
 #[async_trait::async_trait]
 impl UserService for DefaultUserService {
+    #[tracing::instrument(
+        name = "user_service.register",
+        level="error", skip(self, req),
+        fields(user_id=%req.email))
+    ]
     async fn register(&self, req: RegisterRequest) -> Result<(), Error> {
         let hash = self.hasher.hash(&req.password)?;
         let user = User::create(req.name, req.email, hash, Role::Client);
         self.user_repository.save(&user).await
     }
 
+    #[tracing::instrument(
+        name = "user_service.login",
+        level="error", skip(self, req),
+        fields(user_id=%req.email))
+    ]
     async fn login(&self, req: LoginRequest) -> Result<LoginResponse, Error> {
         let user = self
             .user_repository

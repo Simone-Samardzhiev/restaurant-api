@@ -33,6 +33,12 @@ impl ValkeyTokenRepository {
 
 #[async_trait::async_trait]
 impl TokenRepository for ValkeyTokenRepository {
+    #[tracing::instrument(
+        name = "valkey_token_repository.save",
+        level = "error",
+        skip(self, token),
+        err
+    )]
     async fn save(&self, token: &RefreshToken) -> Result<(), Error> {
         let data = to_vec(token).context("Failed to encode refresh token as message pack")?;
 

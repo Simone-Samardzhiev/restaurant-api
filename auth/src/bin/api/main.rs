@@ -1,6 +1,6 @@
 use auth::config;
 use auth::domain::KeyGenerator;
-use auth::domain::repositories::{KeyRepository};
+use auth::domain::repositories::KeyRepository;
 use auth::hashers::ArgonPasswordHasher;
 use auth::keys_generators::RSAKeyGenerator;
 use auth::repositories::{
@@ -43,6 +43,11 @@ async fn shutdown_signal() {
 #[tokio::main]
 async fn main() {
     dotenv::dotenv().ok();
+
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
+        .json()
+        .init();
 
     let config = config::Config::new().unwrap();
 

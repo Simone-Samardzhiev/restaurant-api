@@ -60,6 +60,11 @@ impl From<KeyPair> for Key {
 
 #[tonic::async_trait]
 impl TonicAuthService for AuthService {
+    #[tracing::instrument(
+        name = "tonic_auth_service.get_keys",
+        level = "error",
+        skip(self, _request),
+    )]
     async fn get_keys(&self, _request: Request<()>) -> Result<Response<GetKeysResponse>, Status> {
         let keys: Vec<Key> = self
             .repository

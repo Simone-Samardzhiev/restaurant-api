@@ -10,6 +10,7 @@ use crate::{
 use anyhow::{Context, anyhow};
 use sqlx::{PgPool, Row};
 use time::OffsetDateTime;
+use tracing::error;
 use uuid::Uuid;
 
 /// Connects to a postgres database returning a pool of connections.
@@ -43,8 +44,12 @@ impl PostgresUserRepository {
 
 #[async_trait::async_trait]
 impl UserRepository for PostgresUserRepository {
-    #[tracing::instrument(name = "postgres_user_repository.save", skip(self, user), fields(user_id=%user.id
-    ))]
+    #[tracing::instrument(
+        name = "postgres_user_repository.save",
+        level = "error",
+        skip(self, user),
+        fields(user_id=%user.id)
+    )]
     async fn save(&self, user: &User) -> Result<(), Error> {
         let result = sqlx::query(
             "INSERT INTO users (id, name, email, password, role, created_at, updated_at)
@@ -66,17 +71,26 @@ impl UserRepository for PostgresUserRepository {
                 if db_err.is_unique_violation() {
                     Err(Error::EmailAlreadyExists)
                 } else {
-                    Err(Error::from(anyhow!(
-                        "Unexpected database error: {}",
-                        db_err
-                    )))
+                    let error = Error::from(anyhow!("Unexpected database error: {}", db_err));
+                    error!("{}", error);
+                    Err(error)
                 }
             }
 
-            Err(e) => Err(Error::from(anyhow!("Error saving user: {}", e))),
+            Err(e) => {
+                let error = Error::from(anyhow!("Error saving user: {}", e));
+                error!("{}", error);
+                Err(error)
+            }
         }
     }
 
+    #[tracing::instrument(
+        name = "postgres_user_repository.save",
+        level = "error",
+        skip(self),
+        err
+    )]
     async fn get_by_email(&self, email: &str) -> Result<Option<User>, Error> {
         let result = sqlx::query(
             "SELECT id, name, email, password, role::TEXT, created_at, updated_at
@@ -120,6 +134,13 @@ impl PostgresKeyRepository {
 
 #[async_trait::async_trait]
 impl KeyRepository for PostgresKeyRepository {
+    #[tracing::instrument(
+        name = "postgres_key_repository.save",
+        level = "error",
+        skip(self, pair),
+        fields(id=%pair.id)
+        err
+    )]
     async fn save(&self, pair: &KeyPair) -> Result<(), Error> {
         sqlx::query(
             "INSERT INTO keys (id, private_key, public_key, created_at)
@@ -136,6 +157,12 @@ impl KeyRepository for PostgresKeyRepository {
         Ok(())
     }
 
+    #[tracing::instrument(
+        name = "postgres_key_repository.get",
+        level = "error",
+        skip(self),
+        err
+    )]
     async fn get(&self) -> Result<Vec<KeyPair>, Error> {
         let rows = sqlx::query(
             "SELECT id, private_key, public_key, created_at

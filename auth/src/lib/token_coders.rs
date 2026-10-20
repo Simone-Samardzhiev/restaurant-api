@@ -212,6 +212,12 @@ impl TokenCoder for JWTCoder {
         Ok(token)
     }
 
+    #[tracing::instrument(
+        name = "user_service.login",
+        level="error", skip(self, pair),
+        fields(id=%pair.id),
+        err,
+    )]
     async fn store_keys(&self, pair: KeyPair) -> Result<(), Error> {
         let encoding_key = EncodingKey::from_rsa_pem(pair.private_key.as_bytes())
             .context("Error parsing private key")?;

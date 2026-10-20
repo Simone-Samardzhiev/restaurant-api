@@ -80,6 +80,8 @@ impl RegisterRequest {
     }
 }
 
+#[tracing::instrument(name = "register_handler", level = "error", skip(state, req), fields(user_id=%req.email
+))]
 pub async fn register(
     State(state): State<AppState>,
     Json(mut req): Json<RegisterRequest>,
@@ -106,9 +108,9 @@ pub struct LoginRequest {
 
 #[derive(Debug, Serialize)]
 pub struct LoginResponse {
-    #[serde(rename="accessToken")]
+    #[serde(rename = "accessToken")]
     access_token: String,
-    #[serde(rename="refreshToken")]
+    #[serde(rename = "refreshToken")]
     refresh_token: String,
 }
 
@@ -121,6 +123,8 @@ impl From<DomainLoginResponse> for LoginResponse {
     }
 }
 
+#[tracing::instrument(name = "login_handler", level = "error", skip(state, req), fields(user_id=%req.email
+))]
 pub async fn login(
     State(state): State<AppState>,
     Json(req): Json<LoginRequest>,
