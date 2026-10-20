@@ -71,6 +71,7 @@ impl JWTConfig {
 pub struct AppConfig {
     pub http_addr: String,
     pub grpc_addr: String,
+    pub grpc_api_key: String
 }
 
 impl AppConfig {

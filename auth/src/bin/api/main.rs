@@ -73,10 +73,10 @@ async fn main() {
     );
 
     let user_service = auth::domain::services::DefaultUserService::new(
-        user_repository,
-        token_repository,
-        token_coder,
-        password_hasher,
+        user_repository.clone(),
+        token_repository.clone(),
+        token_coder.clone(),
+        password_hasher.clone(),
     );
 
     let (sender, _) = broadcast::channel::<()>(1);
@@ -93,12 +93,18 @@ async fn main() {
 
     let mut grpc_subscriber = sender.subscribe();
     let grpc_task = tokio::spawn(async move {
-        auth::grpc::Server::new(key_repository, config.app_config.grpc_addr.parse().unwrap())
-            .listen(async move {
-                let _ = grpc_subscriber.recv().await;
-            })
-            .await
-            .unwrap()
+        auth::grpc::Server::new(
+            key_repository,
+            key_generator,
+            token_coder,
+            config.app_config.grpc_api_key,
+            config.app_config.grpc_addr.parse().unwrap(),
+        )
+        .listen(async move {
+            let _ = grpc_subscriber.recv().await;
+        })
+        .await
+        .unwrap()
     });
 
     shutdown_signal().await;

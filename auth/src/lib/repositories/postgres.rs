@@ -154,15 +154,21 @@ impl KeyRepository for PostgresKeyRepository {
         .await
         .context("Error saving key pair")?;
 
+        sqlx::query(
+            r#"DELETE FROM keys
+            WHERE id NOT IN (
+            SELECT id FROM keys
+            ORDER BY created_at DESC LIMIT 10)
+            "#,
+        )
+        .execute(&self.pool)
+        .await
+        .context("Error deleting oldest key")?;
+
         Ok(())
     }
 
-    #[tracing::instrument(
-        name = "postgres_key_repository.get",
-        level = "error",
-        skip(self),
-        err
-    )]
+    #[tracing::instrument(name = "postgres_key_repository.get", level = "error", skip(self), err)]
     async fn get(&self) -> Result<Vec<KeyPair>, Error> {
         let rows = sqlx::query(
             "SELECT id, private_key, public_key, created_at
