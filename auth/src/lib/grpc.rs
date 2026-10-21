@@ -42,7 +42,7 @@ impl Server {
 
     pub async fn listen<S>(&self, shutdown_signal: S) -> Result<(), anyhow::Error>
     where
-        S: Future<Output = ()> + Send + 'static,
+        S: Future<Output=()> + Send + 'static,
     {
         TonicServer::builder()
             .add_service(AuthServiceServer::new(AuthService::new(
@@ -133,7 +133,7 @@ impl TonicAuthService for AuthService {
             .map_err(|e| Status::internal(e.to_string()))?;
 
         self.key_repository
-            .save(&key)
+            .save_and_revoke_oldest(&key)
             .await
             .map_err(|e| Status::internal(e.to_string()))?;
 
@@ -165,7 +165,7 @@ mod tests {
             token_coders::JWTCoder::new(&[pair], "test-aud".into(), "test-iss".into()).unwrap();
         let pair = KeyPair::new(Uuid::now_v7(), "Private key".into(), "Public ket".into());
 
-        repository.save(&pair).await.unwrap();
+        repository.save_and_revoke_oldest(&pair).await.unwrap();
 
         let service = AuthService::new(
             Arc::new(repository),
@@ -194,15 +194,20 @@ mod tests {
             token_coders::JWTCoder::new(&[pair], "test-aud".into(), "test-iss".into()).unwrap();
         let pair = KeyPair::new(Uuid::now_v7(), "Private key".into(), "Public ket".into());
 
-        repository.save(&pair).await.unwrap();
+        repository.save_and_revoke_oldest(&pair).await.unwrap();
 
         let service = AuthService::new(
             Arc::new(repository),
             Arc::new(generator),
             Arc::new(coder),
-            "test_ket".to_string(),
+            "test_key".to_string(),
         );
 
-        service.rotate_keys(Request::new(())).await.unwrap();
+        let mut request = Request::new(());
+        request
+            .metadata_mut()
+            .insert("x-api-key", "test_key".parse().unwrap());
+
+        service.rotate_keys(request).await.unwrap();
     }
 }

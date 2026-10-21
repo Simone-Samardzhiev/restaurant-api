@@ -64,7 +64,7 @@ async fn main() {
     let mut keys = key_repository.get().await.unwrap();
     if keys.is_empty() {
         let pair = key_generator.generate().unwrap();
-        key_repository.save(&pair).await.unwrap();
+        key_repository.save_and_revoke_oldest(&pair).await.unwrap();
         keys.push(pair);
     }
 

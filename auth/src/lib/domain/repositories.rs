@@ -28,13 +28,14 @@ pub trait UserRepository: Send + Sync {
 #[mockall::automock]
 #[async_trait::async_trait]
 pub trait KeyRepository: Send + Sync {
-    /// Saves a key pair.
+    /// Saves a key pair and revokes the oldest key pair if keys count exceed 10.
     ///
     /// # Returns
-    /// [Ok] if the key pair is saved successfully.
+    /// [Ok] if the key pair is saved successfully with [Some(KeyPair)] if a key was revoked.
+    ///
     ///
     /// [Error::Internal] if unknown error occurred.
-    async fn save(&self, pair: &KeyPair) -> Result<(), Error>;
+    async fn save_and_revoke_oldest(&self, pair: &KeyPair) -> Result<Option<KeyPair>, Error>;
 
     /// Retrieves all key pairs.
     ///

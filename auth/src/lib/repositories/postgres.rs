@@ -141,7 +141,7 @@ impl KeyRepository for PostgresKeyRepository {
         fields(id=%pair.id)
         err
     )]
-    async fn save(&self, pair: &KeyPair) -> Result<(), Error> {
+    async fn save_and_revoke_oldest(&self, pair: &KeyPair) -> Result<Option<KeyPair>, Error> {
         sqlx::query(
             "INSERT INTO keys (id, private_key, public_key, created_at)
             VALUES ($1, $2, $3, $4)",
@@ -154,18 +154,25 @@ impl KeyRepository for PostgresKeyRepository {
         .await
         .context("Error saving key pair")?;
 
-        sqlx::query(
+        let deleted_key = sqlx::query(
             r#"DELETE FROM keys
             WHERE id NOT IN (
             SELECT id FROM keys
             ORDER BY created_at DESC LIMIT 10)
+            RETURNING id, private_key, public_key, created_at
             "#,
         )
-        .execute(&self.pool)
+        .fetch_optional(&self.pool)
         .await
-        .context("Error deleting oldest key")?;
+        .context("Error deleting oldest key")?
+        .map(|row| KeyPair {
+            id: row.get(0),
+            private_key: row.get(1),
+            public_key: row.get(2),
+            created_at: row.get(3),
+        });
 
-        Ok(())
+        Ok(deleted_key)
     }
 
     #[tracing::instrument(name = "postgres_key_repository.get", level = "error", skip(self), err)]

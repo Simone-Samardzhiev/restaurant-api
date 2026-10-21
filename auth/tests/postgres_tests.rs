@@ -74,14 +74,21 @@ async fn test_user_repository_get_by_email(pool: sqlx::PgPool) {
 
 #[sqlx::test]
 #[ignore]
-async fn test_key_repository_save(pool: sqlx::PgPool) {
+async fn test_key_repository_save_and_revoke_oldest(pool: sqlx::PgPool) {
     let repository = PostgresKeyRepository::new(pool);
-    let key_pair = KeyPair::new(Uuid::now_v7(), "private_key".into(), "public_key".into());
+    for _ in 0..=10 {
+        repository
+            .save_and_revoke_oldest(&KeyPair::new(
+                Uuid::now_v7(),
+                "private".into(),
+                "public".into(),
+            ))
+            .await
+            .unwrap();
+    }
 
-    repository
-        .save(&key_pair)
-        .await
-        .unwrap()
+    let keys = repository.get().await.unwrap();
+    assert_eq!(keys.len(), 10);
 }
 
 #[sqlx::test]
@@ -90,15 +97,9 @@ async fn test_key_repository_get(pool: sqlx::PgPool) {
     let repository = PostgresKeyRepository::new(pool);
     let key_pair = KeyPair::new(Uuid::now_v7(), "private_key".into(), "public_key".into());
 
-    repository
-        .save(&key_pair)
-        .await
-        .unwrap();
+    repository.save_and_revoke_oldest(&key_pair).await.unwrap();
 
-    let fethed_key = &repository
-        .get()
-        .await
-        .unwrap()[0];
+    let fethed_key = &repository.get().await.unwrap()[0];
 
     assert_eq!(fethed_key.id, key_pair.id);
 }
