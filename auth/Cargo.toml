@@ -35,7 +35,7 @@ tonic-prost = { version = "0.14.6" }
 prost = { version = "0.14.4" }
 
 sqlx = { version = "0.9.0", features = ["uuid", "time", "postgres", "runtime-tokio"] }
-fred = { version = "10.1.0" }
+redis = { version = "1.8.0", features = ["tokio-comp", "connection-manager"] }
 
 mockall = { version = "0.15.0" }
 serde = { version = "1.0.228", features = ["derive", "std"] }

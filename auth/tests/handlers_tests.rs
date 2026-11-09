@@ -1,35 +1,26 @@
+use auth::config::ValkeyConfig;
 use auth::domain::{KeyGenerator, repositories::UserRepository};
-use auth::repositories::valkey::ValkeyTokenRepository;
+use auth::repositories::valkey::{ValkeyTokenRepository, connect};
 use axum::http::{Request, StatusCode};
-use fred::prelude::{Builder, ClientLike, Config};
 use std::sync::Arc;
 use tower::ServiceExt;
-
-async fn connect_to_valkey() -> ValkeyTokenRepository {
-    let url = std::env::var("VALKEY_URL").expect("Missing valkey url");
-    let config = Config::from_url(&url).expect("Failed to get valkey config");
-
-    let client = Builder::from_config(config)
-        .build_pool(1)
-        .expect("Failed to build valkey client");
-    client.init().await.expect("Error connecting to valkey");
-
-    ValkeyTokenRepository::new(client)
-}
 
 #[sqlx::test]
 #[ignore]
 async fn test_register(pool: sqlx::PgPool) {
+    let valkey_url = std::env::var("VALKEY_URL").expect("Missing valkey url");
+    let valkey_connection_manager = connect(&ValkeyConfig { url: valkey_url }).await.unwrap();
+
     let user_repo = auth::repositories::postgres::PostgresUserRepository::new(pool);
-    let token_repo = connect_to_valkey().await;
+    let token_repo = ValkeyTokenRepository::new(valkey_connection_manager);
     let hasher = auth::hashers::ArgonPasswordHasher::new(argon2::Argon2::default());
 
     let pair = auth::keys_generators::RSAKeyGenerator::new(2048)
         .generate()
         .unwrap();
 
-    let coder = auth::token_coders::JWTCoder::new(&[pair], "test-aud".into(), "test-iss".into())
-        .unwrap();
+    let coder =
+        auth::token_coders::JWTCoder::new(&[pair], "test-aud".into(), "test-iss".into()).unwrap();
 
     let service = auth::domain::services::DefaultUserService::new(
         Arc::new(user_repo),
@@ -64,16 +55,19 @@ async fn test_register(pool: sqlx::PgPool) {
 #[sqlx::test]
 #[ignore]
 async fn test_register_conflict(pool: sqlx::PgPool) {
+    let valkey_url = std::env::var("VALKEY_URL").expect("Missing valkey url");
+    let valkey_connection_manager = connect(&ValkeyConfig { url: valkey_url }).await.unwrap();
+
     let user_repo = auth::repositories::postgres::PostgresUserRepository::new(pool);
-    let token_repo = connect_to_valkey().await;
+    let token_repo = ValkeyTokenRepository::new(valkey_connection_manager);
     let hasher = auth::hashers::ArgonPasswordHasher::new(argon2::Argon2::default());
 
     let pair = auth::keys_generators::RSAKeyGenerator::new(2048)
         .generate()
         .unwrap();
 
-    let coder = auth::token_coders::JWTCoder::new(&[pair], "test-aud".into(), "test-iss".into())
-        .unwrap();
+    let coder =
+        auth::token_coders::JWTCoder::new(&[pair], "test-aud".into(), "test-iss".into()).unwrap();
 
     user_repo
         .save(&auth::domain::user::User::create(
@@ -118,16 +112,19 @@ async fn test_register_conflict(pool: sqlx::PgPool) {
 #[sqlx::test]
 #[ignore]
 async fn test_login(pool: sqlx::PgPool) {
+    let valkey_url = std::env::var("VALKEY_URL").expect("Missing valkey url");
+    let valkey_connection_manager = connect(&ValkeyConfig { url: valkey_url }).await.unwrap();
+
     let user_repo = auth::repositories::postgres::PostgresUserRepository::new(pool);
-    let token_repo = connect_to_valkey().await;
+    let token_repo = ValkeyTokenRepository::new(valkey_connection_manager);
     let hasher = auth::hashers::ArgonPasswordHasher::new(argon2::Argon2::default());
 
     let pair = auth::keys_generators::RSAKeyGenerator::new(2048)
         .generate()
         .unwrap();
 
-    let coder = auth::token_coders::JWTCoder::new(&[pair], "test-aud".into(), "test-iss".into())
-        .unwrap();
+    let coder =
+        auth::token_coders::JWTCoder::new(&[pair], "test-aud".into(), "test-iss".into()).unwrap();
 
     let service = auth::domain::services::DefaultUserService::new(
         Arc::new(user_repo),

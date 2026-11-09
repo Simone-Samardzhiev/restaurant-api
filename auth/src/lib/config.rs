@@ -38,7 +38,6 @@ impl DatabaseConfig {
 #[derive(Debug, Deserialize)]
 pub struct ValkeyConfig {
     pub url: String,
-    pub pool_size: usize,
 }
 
 impl ValkeyConfig {
@@ -71,7 +70,7 @@ impl JWTConfig {
 pub struct AppConfig {
     pub http_addr: String,
     pub grpc_addr: String,
-    pub grpc_api_key: String
+    pub grpc_api_key: String,
 }
 
 impl AppConfig {
