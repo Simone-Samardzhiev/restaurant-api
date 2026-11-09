@@ -7,3 +7,4 @@ pub mod keys_generators;
 pub mod token_coders;
 
 pub mod grpc;
+pub mod even_notifiers;

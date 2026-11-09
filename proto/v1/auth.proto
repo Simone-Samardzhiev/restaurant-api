@@ -13,6 +13,18 @@ message GetKeysResponse {
   repeated Key keys = 1;
 }
 
+message Event {
+  oneof data {
+    KeysRotatedEvent keys_rotated_event = 1;
+  }
+}
+
+message KeysRotatedEvent {
+  optional string revoked_key_id = 1;
+  string new_key_id = 2;
+  string new_key_pem = 3;
+}
+
 service AuthService {
   rpc GetKeys (google.protobuf.Empty) returns (GetKeysResponse);
   rpc RotateKeys (google.protobuf.Empty) returns (google.protobuf.Empty);

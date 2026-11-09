@@ -2,6 +2,7 @@ use crate::domain::error::Error;
 use mockall::automock;
 
 pub mod error;
+pub mod events;
 pub mod keys;
 pub mod repositories;
 pub mod services;
@@ -34,4 +35,12 @@ pub trait TokenCoder: Send + Sync {
 
     /// Parses and stores the given key to reduce keys parsing.
     async fn store_keys(&self, pair: keys::KeyPair) -> Result<(), Error>;
+}
+
+/// EvenNotifier describes methods for sending events.
+#[automock]
+#[async_trait::async_trait]
+pub trait EvenNotifier {
+    /// Sends an [events::KeysRotatedEvent];
+    async fn send_keys_rotated_event(&self, event: events::KeysRotatedEvent) -> Result<(), Error>;
 }

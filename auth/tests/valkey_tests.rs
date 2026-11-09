@@ -1,5 +1,9 @@
 use auth::config::ValkeyConfig;
-use auth::domain::{repositories::TokenRepository, token::RefreshToken, user::Role};
+use auth::domain::{
+    EvenNotifier, events::KeysRotatedEvent, repositories::TokenRepository, token::RefreshToken,
+    user::Role,
+};
+use auth::even_notifiers::ValkeyEventNotifier;
 use auth::repositories::valkey::{ValkeyTokenRepository, connect};
 use time::OffsetDateTime;
 use uuid::Uuid;
@@ -17,4 +21,20 @@ async fn test_save() {
         OffsetDateTime::now_utc() + time::Duration::hours(1),
     );
     token_repo.save(&token).await.unwrap();
+}
+
+#[tokio::test]
+#[ignore]
+async fn test_send_keys_rotated_event() {
+    let valkey_url = std::env::var("VALKEY_URL").expect("Missing valkey url");
+    let valkey_connection_manager = connect(&ValkeyConfig { url: valkey_url }).await.unwrap();
+    let event_notifier = ValkeyEventNotifier::new(valkey_connection_manager);
+    event_notifier
+        .send_keys_rotated_event(KeysRotatedEvent::new(
+            None,
+            Uuid::now_v7(),
+            "key".to_string(),
+        ))
+        .await
+        .unwrap();
 }

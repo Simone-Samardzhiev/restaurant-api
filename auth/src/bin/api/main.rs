@@ -52,11 +52,13 @@ async fn main() {
     let config = config::Config::new().unwrap();
 
     let pg_pool = connect_to_postgres(&config.database_config).await.unwrap();
-    let valkey_pool = connect_to_valkey(&config.valkey_config).await.unwrap();
+    let valkey_connection_manager = connect_to_valkey(&config.valkey_config).await.unwrap();
     apply_migrations(pg_pool.clone()).await.unwrap();
 
     let user_repository = Arc::new(PostgresUserRepository::new(pg_pool.clone()));
-    let token_repository = Arc::new(ValkeyTokenRepository::new(valkey_pool.clone()));
+    let token_repository = Arc::new(ValkeyTokenRepository::new(
+        valkey_connection_manager.clone(),
+    ));
     let key_repository = Arc::new(PostgresKeyRepository::new(pg_pool.clone()));
     let password_hasher = Arc::new(ArgonPasswordHasher::new(argon2::Argon2::default()));
     let key_generator = Arc::new(RSAKeyGenerator::new(2048));
