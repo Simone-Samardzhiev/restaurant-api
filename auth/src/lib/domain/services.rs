@@ -3,7 +3,7 @@ use crate::domain::{
     PasswordHasher, TokenCoder,
     repositories::{TokenRepository, UserRepository},
     token::{AccessToken, RefreshToken},
-    user::{LoginRequest, LoginResponse, RegisterRequest, Role, User},
+    user::{AuthenticatedResponse, LoginRequest, RegisterRequest, Role, User},
 };
 use std::sync::Arc;
 use time::{Duration, OffsetDateTime};
@@ -28,7 +28,16 @@ pub trait UserService: Send + Sync {
     /// [Error::WrongCredentials] if the credentials are invalid.
     ///
     /// [Error::Internal] if unknown error occurred.
-    async fn login(&self, req: LoginRequest) -> Result<LoginResponse, Error>;
+    async fn login(&self, req: LoginRequest) -> Result<AuthenticatedResponse, Error>;
+
+    /// Refresh the user session.
+    /// # Returns
+    /// [Ok] with the newly generated tokens.
+    ///
+    async fn refresh_session(
+        &self,
+        refresh_token: &str,
+    ) -> Result<AuthenticatedResponse, Error>;
 }
 
 /// Default implementation of [UserService].
@@ -60,7 +69,7 @@ impl DefaultUserService {
 impl UserService for DefaultUserService {
     #[tracing::instrument(
         name = "user_service.register",
-        level="error", skip(self, req),
+        level = "error", skip(self, req),
         fields(user_id=%req.email))
     ]
     async fn register(&self, req: RegisterRequest) -> Result<(), Error> {
@@ -71,10 +80,10 @@ impl UserService for DefaultUserService {
 
     #[tracing::instrument(
         name = "user_service.login",
-        level="error", skip(self, req),
+        level = "error", skip(self, req),
         fields(user_id=%req.email))
     ]
-    async fn login(&self, req: LoginRequest) -> Result<LoginResponse, Error> {
+    async fn login(&self, req: LoginRequest) -> Result<AuthenticatedResponse, Error> {
         let user = self
             .user_repository
             .get_by_email(&req.email)
@@ -100,7 +109,40 @@ impl UserService for DefaultUserService {
 
         self.token_repository.save(&refresh_token).await?;
 
-        Ok(LoginResponse::new(
+        Ok(AuthenticatedResponse::new(
+            self.token_coder.encode(&access_token).await?,
+            refresh_token.key,
+        ))
+    }
+
+    #[tracing::instrument(
+        name = "user_service.refresh_session",
+        level = "error", skip(self))
+    ]
+    async fn refresh_session(
+        &self,
+        refresh_token: &str,
+    ) -> Result<AuthenticatedResponse, Error> {
+        let token = self
+            .token_repository
+            .get(refresh_token)
+            .await?
+            .ok_or(Error::InvalidToken)?;
+
+        let access_token = AccessToken::new(
+            Uuid::now_v7(),
+            token.user_id,
+            token.user_role,
+            OffsetDateTime::now_utc() + Duration::minutes(15),
+        );
+        let refresh_token = RefreshToken::new(
+            token.user_id,
+            token.user_role,
+            OffsetDateTime::now_utc() + Duration::days(14),
+        );
+
+        self.token_repository.save(&refresh_token).await?;
+        Ok(AuthenticatedResponse::new(
             self.token_coder.encode(&access_token).await?,
             refresh_token.key,
         ))
@@ -196,6 +238,39 @@ mod tests {
                 "password".into(),
             ))
             .await
-            .expect("Error loggin in");
+            .expect("Error logging in");
+    }
+
+    #[tokio::test]
+    async fn test_refresh_session() {
+        let token = RefreshToken::new(
+            Uuid::now_v7(),
+            Role::Client,
+            OffsetDateTime::now_utc() + Duration::days(1),
+        );
+
+        let mut token_repo = MockTokenRepository::new();
+        let token_clone = token.clone();
+        token_repo
+            .expect_get()
+            .times(1)
+            .returning(move |_| Ok(Some(token_clone.clone())));
+
+        token_repo.expect_save().times(1).returning(move |_| Ok(()));
+
+        let mut token_coder =  MockTokenCoder::new();
+        token_coder
+            .expect_encode()
+            .times(1)
+            .returning(|_| Ok("token".into()));
+
+        let service = DefaultUserService::new(
+            Arc::new(MockUserRepository::new()),
+            Arc::new(token_repo),
+            Arc::new(token_coder),
+            Arc::new(MockPasswordHasher::new()),
+        );
+
+        service.refresh_session(&token.key).await.unwrap();
     }
 }

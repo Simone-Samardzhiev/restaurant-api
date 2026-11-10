@@ -1,6 +1,6 @@
 use super::{AppState, errors::APIError};
 use crate::domain::user::{
-    LoginRequest as DomainLoginRequest, LoginResponse as DomainLoginResponse,
+    LoginRequest as DomainLoginRequest, AuthenticatedResponse as DomainLoginResponse,
     RegisterRequest as DomainRegisterRequest,
 };
 use axum::{

@@ -146,15 +146,18 @@ impl LoginRequest {
     }
 }
 
-/// Response for a user login request.
-pub struct LoginResponse {
+/// Response when a user authenticate himself either by logging into the system or by refreshing the session.
+pub struct AuthenticatedResponse {
     pub access_token: String,
     pub refresh_token: String,
 }
 
-impl LoginResponse {
+impl AuthenticatedResponse {
     pub fn new(access_token: String, refresh_token: String) -> Self {
-        Self { access_token, refresh_token }
+        Self {
+            access_token,
+            refresh_token,
+        }
     }
 }
 
