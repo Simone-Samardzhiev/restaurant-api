@@ -218,7 +218,7 @@ impl TokenCoder for JWTCoder {
         fields(id=%pair.id),
         err,
     )]
-    async fn store_keys(&self, pair: KeyPair) -> Result<(), Error> {
+    async fn store_keys(&self, pair: &KeyPair) -> Result<(), Error> {
         let encoding_key = EncodingKey::from_rsa_pem(pair.private_key.as_bytes())
             .context("Error parsing private key")?;
         let decoding_key = DecodingKey::from_rsa_pem(pair.public_key.as_bytes())
@@ -271,7 +271,7 @@ mod tests {
         // Test that tokens using old encoding key are valid
         let key_pair = key_generator.generate().unwrap();
         coder
-            .store_keys(key_pair)
+            .store_keys(&key_pair)
             .await
             .expect("Error storing keys");
 

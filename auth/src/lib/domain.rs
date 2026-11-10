@@ -34,7 +34,7 @@ pub trait TokenCoder: Send + Sync {
     async fn decode(&self, token: &str) -> Result<token::AccessToken, Error>;
 
     /// Parses and stores the given key to reduce keys parsing.
-    async fn store_keys(&self, pair: keys::KeyPair) -> Result<(), Error>;
+    async fn store_keys(&self, pair: &keys::KeyPair) -> Result<(), Error>;
 }
 
 /// EvenNotifier describes methods for sending events.
