@@ -36,7 +36,7 @@ impl EvenNotifier for ValkeyEventNotifier {
         Event {
             data: Some(EventData::KeysRotatedEvent(KeysRotatedEvent {
                 revoked_key_id: event.revoked_key_id.map(|id| id.to_string()),
-                new_key_id: event.new_key_id.to_string(),
+                new_key_id: event.new_key_id.into(),
                 new_key_pem: event.new_key,
             })),
         }

@@ -3,6 +3,7 @@ use auth::domain::KeyGenerator;
 use auth::domain::repositories::KeyRepository;
 use auth::hashers::ArgonPasswordHasher;
 use auth::keys_generators::RSAKeyGenerator;
+use auth::even_notifiers::ValkeyEventNotifier;
 use auth::repositories::{
     postgres::{
         PostgresKeyRepository, PostgresUserRepository, apply_migrations,
@@ -62,6 +63,7 @@ async fn main() {
     let key_repository = Arc::new(PostgresKeyRepository::new(pg_pool.clone()));
     let password_hasher = Arc::new(ArgonPasswordHasher::new(argon2::Argon2::default()));
     let key_generator = Arc::new(RSAKeyGenerator::new(2048));
+    let event_notifier = Arc::new(ValkeyEventNotifier::new(valkey_connection_manager.clone()));
 
     let mut keys = key_repository.get().await.unwrap();
     if keys.is_empty() {
@@ -99,6 +101,7 @@ async fn main() {
             key_repository,
             key_generator,
             token_coder,
+            event_notifier,
             config.app_config.grpc_api_key,
             config.app_config.grpc_addr.parse().unwrap(),
         )

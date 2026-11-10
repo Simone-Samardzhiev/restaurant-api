@@ -3,6 +3,7 @@ use uuid::Uuid;
 
 
 /// Pair of public and private key.
+#[derive(Clone)]
 pub struct KeyPair {
     pub id: Uuid,
     pub private_key: String,
