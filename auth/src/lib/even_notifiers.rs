@@ -24,6 +24,12 @@ impl ValkeyEventNotifier {
 
 #[async_trait::async_trait]
 impl EvenNotifier for ValkeyEventNotifier {
+    #[tracing::instrument(
+        name = "valkey_event_notifier.send_keys_rotated_event",
+        level = "error",
+        skip(self, event),
+        fields(new_key_id=%event.new_key_id)
+    )]
     async fn send_keys_rotated_event(&self, event: DomainKeysRotatedEvent) -> Result<(), Error> {
         let mut data: Vec<u8> = Vec::new();
 
