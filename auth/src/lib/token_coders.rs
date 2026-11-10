@@ -213,7 +213,7 @@ impl TokenCoder for JWTCoder {
     }
 
     #[tracing::instrument(
-        name = "user_service.login",
+        name = "jwt_coder.store_keys",
         level="error", skip(self, pair),
         fields(id=%pair.id),
         err,
