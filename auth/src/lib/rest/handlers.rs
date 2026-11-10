@@ -1,11 +1,12 @@
 use super::{AppState, errors::APIError};
 use crate::domain::user::{
-    LoginRequest as DomainLoginRequest, AuthenticatedResponse as DomainLoginResponse,
+    AuthenticatedResponse as DomainLoginResponse, LoginRequest as DomainLoginRequest,
     RegisterRequest as DomainRegisterRequest,
 };
 use axum::{
     extract::{Json, State},
     http::StatusCode,
+    http::header::HeaderMap,
 };
 use serde::{Deserialize, Serialize};
 use validator::{Validate, ValidationError};
@@ -107,14 +108,14 @@ pub struct LoginRequest {
 }
 
 #[derive(Debug, Serialize)]
-pub struct LoginResponse {
+pub struct AuthenticatedResponse {
     #[serde(rename = "accessToken")]
     access_token: String,
     #[serde(rename = "refreshToken")]
     refresh_token: String,
 }
 
-impl From<DomainLoginResponse> for LoginResponse {
+impl From<DomainLoginResponse> for AuthenticatedResponse {
     fn from(value: DomainLoginResponse) -> Self {
         Self {
             access_token: value.access_token,
@@ -128,11 +129,32 @@ impl From<DomainLoginResponse> for LoginResponse {
 pub async fn login(
     State(state): State<AppState>,
     Json(req): Json<LoginRequest>,
-) -> Result<(StatusCode, Json<LoginResponse>), APIError> {
+) -> Result<(StatusCode, Json<AuthenticatedResponse>), APIError> {
     let response = state
         .user_service
         .login(DomainLoginRequest::new(req.email, req.password))
         .await?;
 
+    Ok((StatusCode::OK, Json(response.into())))
+}
+
+#[tracing::instrument(
+    name = "refresh_session_handler",
+    level = "error",
+    skip(state, header_map)
+)]
+pub async fn refresh_session(
+    State(state): State<AppState>,
+    header_map: HeaderMap,
+) -> Result<(StatusCode, Json<AuthenticatedResponse>), APIError> {
+    let token = header_map
+        .get("authorization")
+        .ok_or(APIError::MissingAuthorizationHeader)?
+        .to_str()
+        .map_err(|_| APIError::InvalidRefreshTokenFormat)?
+        .strip_prefix("Bearer ")
+        .ok_or(APIError::InvalidRefreshTokenFormat)?;
+
+    let response = state.user_service.refresh_session(token).await?;
     Ok((StatusCode::OK, Json(response.into())))
 }

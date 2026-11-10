@@ -14,6 +14,12 @@ pub enum APIError {
     Validation(#[from] validator::ValidationErrors),
     #[error("App error: {0}")]
     AppError(#[from] Error),
+
+    #[error("Missing Authorization header")]
+    MissingAuthorizationHeader,
+
+    #[error("Invalid refresh token format")]
+    InvalidRefreshTokenFormat,
 }
 
 impl IntoResponse for APIError {
@@ -21,6 +27,18 @@ impl IntoResponse for APIError {
         match self {
             APIError::Validation(e) => ValidationErrorResponse::from(e).into_response(),
             APIError::AppError(e) => AppErrorResponse::from(e).into_response(),
+            APIError::MissingAuthorizationHeader => AppErrorResponse::new(
+                "Missing Authorization header.".into(),
+                "MISSING_AUTH_HEADER".into(),
+                StatusCode::UNAUTHORIZED,
+            )
+            .into_response(),
+            APIError::InvalidRefreshTokenFormat => AppErrorResponse::new(
+                "Invalid refresh token format.".into(),
+                "INVALID_REFRESH_TOKEN_FORMAT".into(),
+                StatusCode::UNAUTHORIZED,
+            )
+            .into_response(),
         }
     }
 }

@@ -1,4 +1,5 @@
 use crate::domain::services::UserService;
+use crate::rest::handlers::refresh_session;
 use anyhow::Context;
 use axum::routing::post;
 use handlers::{login, register};
@@ -39,7 +40,8 @@ impl Server {
                 "/api/v1",
                 axum::Router::new()
                     .route("/register", post(register))
-                    .route("/login", post(login)),
+                    .route("/login", post(login))
+                    .route("/refresh-session", post(refresh_session)),
             )
             .with_state(state)
     }
