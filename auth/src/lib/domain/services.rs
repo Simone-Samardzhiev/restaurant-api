@@ -34,10 +34,7 @@ pub trait UserService: Send + Sync {
     /// # Returns
     /// [Ok] with the newly generated tokens.
     ///
-    async fn refresh_session(
-        &self,
-        refresh_token: &str,
-    ) -> Result<AuthenticatedResponse, Error>;
+    async fn refresh_session(&self, refresh_token: &str) -> Result<AuthenticatedResponse, Error>;
 }
 
 /// Default implementation of [UserService].
@@ -115,19 +112,16 @@ impl UserService for DefaultUserService {
         ))
     }
 
-    #[tracing::instrument(
-        name = "user_service.refresh_session",
-        level = "error", skip(self))
-    ]
-    async fn refresh_session(
-        &self,
-        refresh_token: &str,
-    ) -> Result<AuthenticatedResponse, Error> {
+    #[tracing::instrument(name = "user_service.refresh_session", level = "error", skip(self))]
+    async fn refresh_session(&self, refresh_token: &str) -> Result<AuthenticatedResponse, Error> {
         let token = self
             .token_repository
             .get(refresh_token)
             .await?
             .ok_or(Error::InvalidToken)?;
+
+        // Delete token to prevent second use
+        self.token_repository.delete(&token.key).await?;
 
         let access_token = AccessToken::new(
             Uuid::now_v7(),
@@ -256,9 +250,10 @@ mod tests {
             .times(1)
             .returning(move |_| Ok(Some(token_clone.clone())));
 
+        token_repo.expect_delete().times(1).returning(|_| Ok(()));
         token_repo.expect_save().times(1).returning(move |_| Ok(()));
 
-        let mut token_coder =  MockTokenCoder::new();
+        let mut token_coder = MockTokenCoder::new();
         token_coder
             .expect_encode()
             .times(1)
