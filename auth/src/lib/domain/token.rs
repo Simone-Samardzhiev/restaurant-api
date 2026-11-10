@@ -26,7 +26,7 @@ impl AccessToken {
 }
 
 /// Token for refreshing session.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, PartialEq)]
 pub struct RefreshToken {
     pub key: String,
     pub user_id: Uuid,

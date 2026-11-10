@@ -57,4 +57,13 @@ pub trait TokenRepository: Send + Sync {
     ///
     /// [Error::Internal] if unknown error occurred.
     async fn save(&self, token: &RefreshToken) -> Result<(), Error>;
+
+    /// Fetches a refresh token by key.
+    ///
+    /// # Returns
+    /// [Ok] if the token was fetched successfully
+    /// [Ok(None)] if the token was not found.
+    ///
+    /// [Error::Internal] if unknown error occurred.
+    async fn get(&self, key: &str) -> Result<Option<RefreshToken>, Error>;
 }

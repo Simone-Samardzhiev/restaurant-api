@@ -36,7 +36,7 @@ impl TokenRepository for ValkeyTokenRepository {
     )]
     async fn save(&self, token: &RefreshToken) -> Result<(), Error> {
         let data = to_vec(token).context("Failed to encode refresh token as message pack")?;
-         let _: () = self
+        let _: () = self
             .connection_manager
             .clone()
             .set_ex(
@@ -45,7 +45,26 @@ impl TokenRepository for ValkeyTokenRepository {
                 (token.expires_at - OffsetDateTime::now_utc()).whole_seconds() as u64,
             )
             .await
-            .context("Failed to save refresh token")?;
+            .context("Error saving refresh token")?;
         Ok(())
+    }
+
+    #[tracing::instrument(
+        name = "valkey_token_repository.get",
+        level = "error",
+        skip(self),
+        err
+    )]
+    async fn get(&self, key: &str) -> Result<Option<RefreshToken>, Error> {
+        let data: Option<Vec<u8>> = self
+            .connection_manager
+            .clone()
+            .get(format!("auth:{}", key))
+            .await
+            .context("Error fetching refresh token")?;
+
+        Ok(data
+            .map(|vec| rmp_serde::from_slice(&vec).context("Error decoding refresh token"))
+            .transpose()?)
     }
 }
