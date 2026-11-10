@@ -49,12 +49,7 @@ impl TokenRepository for ValkeyTokenRepository {
         Ok(())
     }
 
-    #[tracing::instrument(
-        name = "valkey_token_repository.get",
-        level = "error",
-        skip(self),
-        err
-    )]
+    #[tracing::instrument(name = "valkey_token_repository.get", level = "error", skip(self), err)]
     async fn get(&self, key: &str) -> Result<Option<RefreshToken>, Error> {
         let data: Option<Vec<u8>> = self
             .connection_manager
@@ -66,5 +61,17 @@ impl TokenRepository for ValkeyTokenRepository {
         Ok(data
             .map(|vec| rmp_serde::from_slice(&vec).context("Error decoding refresh token"))
             .transpose()?)
+    }
+
+    #[tracing::instrument(name = "valkey_token_repository.delete", level = "error", skip(self), err)]
+    async fn delete(&self, key: &str) -> Result<(), Error> {
+        let _: () = self
+            .connection_manager
+            .clone()
+            .del(format!("auth:{}", key))
+            .await
+            .context("Error deleting refresh token")?;
+
+        Ok(())
     }
 }
