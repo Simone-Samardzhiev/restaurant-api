@@ -40,7 +40,7 @@ pub trait TokenCoder: Send + Sync {
 /// EvenNotifier describes methods for sending events.
 #[automock]
 #[async_trait::async_trait]
-pub trait EvenNotifier {
+pub trait EvenNotifier: Send + Sync {
     /// Sends an [events::KeysRotatedEvent];
     async fn send_keys_rotated_event(&self, event: events::KeysRotatedEvent) -> Result<(), Error>;
 }
